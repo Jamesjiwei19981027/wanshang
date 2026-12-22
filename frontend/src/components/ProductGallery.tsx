@@ -67,17 +67,22 @@ export function ProductGallery({
         <Image src={active.url} alt={active.alt} fill priority sizes="(max-width: 1000px) 100vw, 55vw" />
         <span className="gallery-zoom">Enlarge image</span>
       </button>
-      {images.length > 1 && <div className="gallery-thumbnails" aria-label={`${productTitle} image gallery`}>
-        {images.map((image, index) => <button
-          type="button"
-          className={selected === index ? "active" : ""}
-          onClick={() => setSelected(index)}
-          aria-label={`Show ${image.alt}`}
-          aria-pressed={selected === index}
-          key={`${image.url}-${index}`}
-        ><Image src={image.url} alt="" fill sizes="96px" /></button>)}
+      {(images.length > 1 || active.caption) && <div className="gallery-footer">
+        {images.length > 1 && <div className="gallery-thumbnails" aria-label={`${productTitle} image gallery`}>
+          {images.map((image, index) => <button
+            type="button"
+            className={selected === index ? "active" : ""}
+            onClick={() => setSelected(index)}
+            aria-label={`Show ${image.alt}`}
+            aria-pressed={selected === index}
+            key={`${image.url}-${index}`}
+          ><Image src={image.url} alt="" fill sizes="96px" /></button>)}
+        </div>}
+        <div className="gallery-meta">
+          {active.caption && <p className="gallery-caption">{active.caption}</p>}
+          {images.length > 1 && <span className="gallery-counter">{String(selected + 1).padStart(2, "0")} / {String(images.length).padStart(2, "0")}</span>}
+        </div>
       </div>}
-      {active.caption && <p className="gallery-caption">{active.caption}</p>}
     </div>
     {expanded && <div ref={modalRef} className="gallery-modal" role="dialog" aria-modal="true" aria-label={`${productTitle} enlarged image`} onMouseDown={(event) => {
       if (event.target === event.currentTarget) setExpanded(false);

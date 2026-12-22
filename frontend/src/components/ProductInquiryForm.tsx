@@ -13,7 +13,15 @@ import { AttachmentInput } from "@/components/AttachmentInput";
 import { validateInquiryAttachments } from "@/lib/inquiry-attachments";
 import { clearSubmissionKey, getSubmissionKey } from "@/lib/submission";
 
-export function ProductInquiryForm({ product }: { product: Product }) {
+export function ProductInquiryForm({
+  product,
+  selectedConfiguration,
+  selectedConfigurationSummary,
+}: {
+  product: Product;
+  selectedConfiguration?: string;
+  selectedConfigurationSummary?: string;
+}) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [reference, setReference] = useState("");
@@ -45,7 +53,12 @@ export function ProductInquiryForm({ product }: { product: Product }) {
     const form = new FormData(formElement);
     const quantity = Math.max(1, Math.min(100_000, Number(form.get("quantity")) || 1));
     const selectedOptions = String(form.get("selected_options") ?? "").trim();
-    const selectedOptionsPayload = selectedOptions ? { notes: selectedOptions } : {};
+    const selectedOptionsPayload: Record<string, string> = {};
+    if (selectedConfiguration) selectedOptionsPayload.configuration = selectedConfiguration.slice(0, 140);
+    if (selectedConfigurationSummary && selectedConfigurationSummary !== selectedConfiguration) {
+      selectedOptionsPayload.configuration_summary = selectedConfigurationSummary.slice(0, 400);
+    }
+    if (selectedOptions) selectedOptionsPayload.notes = selectedOptions;
     if (JSON.stringify(selectedOptionsPayload).length > 4000) {
       setError("Selected options are too long. Shorten the notes or add the detail in an attachment.");
       setSubmitting(false);
@@ -60,7 +73,12 @@ export function ProductInquiryForm({ product }: { product: Product }) {
     }]));
     // The product's own parameters are recorded server-side from the
     // selected item; the buyer's requirements stay separate.
-    form.set("specifications", JSON.stringify({ general: { selected_product: product.model } }));
+    form.set("specifications", JSON.stringify({
+      general: {
+        selected_product: product.model,
+        ...(selectedConfiguration ? { selected_configuration: selectedConfiguration.slice(0, 140) } : {}),
+      },
+    }));
     if (product.category?.slug) form.set("requested_categories", JSON.stringify([product.category.slug]));
     addAttributionToForm(form);
     if (turnstileEnabled && !form.get("turnstile_token")) {
@@ -97,6 +115,10 @@ export function ProductInquiryForm({ product }: { product: Product }) {
 
   return <form method="post" onSubmit={submit} onFocus={markStarted} onInput={markStarted}>
     <noscript><p className="form-error">Enable JavaScript to submit this form.</p></noscript>
+    {selectedConfiguration && <div className="selected-config-banner" role="status">
+      <span>Selected configuration</span>
+      <strong>{selectedConfigurationSummary || selectedConfiguration}</strong>
+    </div>}
     {error && <p className="form-error" role="alert" aria-live="assertive">{error}</p>}
     <div className="form-grid">
       <div className="field"><label htmlFor="product-rfq-name">Name *</label><input id="product-rfq-name" name="name" required maxLength={120} autoComplete="name" /></div>
@@ -112,6 +134,8 @@ export function ProductInquiryForm({ product }: { product: Product }) {
     <TurnstileWidget action="rfq" resetSignal={captchaReset} />
     <input type="hidden" name="website" defaultValue="" />
     <label className="checkbox"><input name="privacy_consent" value="true" type="checkbox" required />I agree that this information may be used to respond to the enquiry, as described in the <Link href="/privacy-policy">privacy policy</Link>.</label>
-    <button className="button" disabled={submitting} type="submit" style={{ marginTop: 18 }}>{submitting ? "Submitting…" : `Enquire about ${product.model}`}</button>
+    <button className="button" disabled={submitting} type="submit" style={{ marginTop: 18 }}>
+      {submitting ? "Submitting…" : selectedConfiguration ? `Enquire about ${selectedConfiguration}` : `Enquire about ${product.model}`}
+    </button>
   </form>;
 }

@@ -147,7 +147,11 @@ export function RFQForm({ categories = [], applications = [] }: { categories?: C
     setSubmitting(true);
     const form = new FormData(formElement);
     packRfqForm(form);
-    form.set("items", JSON.stringify(items.map(({ id, quantity }) => ({ product_id: id, quantity }))));
+    form.set("items", JSON.stringify(items.map(({ id, quantity, configuration }) => ({
+      product_id: id,
+      quantity,
+      ...(configuration ? { selected_options: { configuration } } : {}),
+    }))));
     addAttributionToForm(form);
     if (turnstileEnabled && !form.get("turnstile_token")) {
       setError("Complete the security verification before submitting.");

@@ -41,6 +41,7 @@ function normalizeRfqItems(value: unknown): RfqItem[] {
       ? Math.max(1, Math.min(MAX_QUANTITY, Math.trunc(rawQuantity)))
       : 1;
     const category = boundedText(item.category, 50);
+    const configuration = boundedText(item.configuration, 140);
     seen.add(id);
     items.push({
       id,
@@ -48,6 +49,7 @@ function normalizeRfqItems(value: unknown): RfqItem[] {
       model,
       sku,
       category: /^[a-z0-9_-]+$/i.test(category) ? category : undefined,
+      configuration: configuration || undefined,
       quantity,
     });
     if (items.length === MAX_ITEMS) break;
@@ -82,7 +84,8 @@ const save = (items: RfqItem[]) => {
   storageSet("localStorage", KEY, raw);
   window.dispatchEvent(new Event(event));
 };
-export const addToRfq = (product: Product) => {
+export const addToRfq = (product: Product, configuration?: string) => {
+  const cleanConfig = configuration ? boundedText(configuration, 140) : "";
   const items = getRfqItems();
   const existing = items.find((item) => item.id === product.id);
   if (existing) {
@@ -93,9 +96,15 @@ export const addToRfq = (product: Product) => {
       return false;
     }
     save(items.map((item) => item.id === product.id
-      ? { ...item, quantity: Math.min(MAX_QUANTITY, item.quantity + 1) }
+      ? {
+        ...item,
+        configuration: cleanConfig || item.configuration,
+        quantity: Math.min(MAX_QUANTITY, item.quantity + 1),
+      }
       : item));
-    window.dispatchEvent(new CustomEvent("rfq-toast", { detail: { title: product.title } }));
+    window.dispatchEvent(new CustomEvent("rfq-toast", {
+      detail: { title: cleanConfig ? `${product.title} (${cleanConfig})` : product.title },
+    }));
     return true;
   }
   if (items.length >= MAX_ITEMS) {
@@ -104,8 +113,18 @@ export const addToRfq = (product: Product) => {
     }));
     return false;
   }
-  save([...items, { id: product.id, title: product.title, model: product.model, sku: product.sku, category: product.category?.slug, quantity: 1 }]);
-  window.dispatchEvent(new CustomEvent("rfq-toast", { detail: { title: product.title } }));
+  save([...items, {
+    id: product.id,
+    title: product.title,
+    model: product.model,
+    sku: product.sku,
+    category: product.category?.slug,
+    configuration: cleanConfig || undefined,
+    quantity: 1,
+  }]);
+  window.dispatchEvent(new CustomEvent("rfq-toast", {
+    detail: { title: cleanConfig ? `${product.title} (${cleanConfig})` : product.title },
+  }));
   return true;
 };
 export const removeFromRfq = (id: number) => save(getRfqItems().filter((item) => item.id !== id));

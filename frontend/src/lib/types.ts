@@ -75,7 +75,11 @@ export type Product = {
   updated_at?: string;
 };
 
-export type RfqItem = Pick<Product, "id" | "title" | "model" | "sku"> & { category?: string; quantity: number };
+export type RfqItem = Pick<Product, "id" | "title" | "model" | "sku"> & {
+  category?: string;
+  configuration?: string;
+  quantity: number;
+};
 
 export type ProductDocument = {
   id: number;

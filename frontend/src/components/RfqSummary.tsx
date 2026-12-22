@@ -54,6 +54,7 @@ export function RfqSummary() {
         <div className="summary-item" key={item.id}>
           <b>{item.title}</b>
           <span>{item.model} · {item.sku}</span>
+          {item.configuration && <span className="summary-config">{item.configuration}</span>}
           <RfqQuantityInput id={item.id} title={item.title} quantity={item.quantity} />
           <button
             className="remove-button"
